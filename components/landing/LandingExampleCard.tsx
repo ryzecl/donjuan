@@ -35,7 +35,7 @@ export function LandingExampleCard() {
   return (
     <div className="flex h-full flex-col justify-center gap-4 p-5 text-[#0B051D] sm:gap-6 sm:p-9">
       <div aria-live="polite" aria-atomic="true">
-        <p className="text-sm font-semibold">Contoh simulasi dompet</p>
+        <p className="text-sm font-semibold">Simulasi beli mikrofon</p>
         <p className="mt-4 text-sm">{isDeficit ? "Masih kurang" : "Sisa uang bebas"}</p>
         <p className="font-display text-[clamp(1.8rem,4vw,3rem)] font-bold tracking-tight tabular-nums">
           {formatRupiah(Math.abs(view.F))}
@@ -83,7 +83,7 @@ export function LandingExampleCard() {
             {useColdSavings ? "Batalkan pemakaian tabungan" : `Pakai ${formatRupiah(-view.F)} dari tabungan`}
           </button>
         ) : (
-          <p>Aktifkan pilihan di atas untuk melihat sisa uang setelah beli mikrofon.</p>
+          <p>Mau mulai podcast? Coba nyalain opsi beli mikrofon, terus lihat sisanya.</p>
         )}
       </div>
     </div>

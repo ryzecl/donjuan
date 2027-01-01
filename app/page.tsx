@@ -8,46 +8,42 @@ const PLAN_GROUPS = [
     name: "Wajib",
     image: "/images/landing/group-wajib.png",
     alt: "Meja kerja rapi dengan laptop untuk mencatat kewajiban rutin",
-    copy: "Paylater, utang teman, UKT, pajak motor. Masuk otomatis dengan jatuh tempo pasti.",
-    badge: null,
+    copy: "Temanmu mungkin sungkan nagih. Paylater sih nggak. Catat dua-duanya lengkap sama tanggal bayarnya.",
   },
   {
     name: "Subscription",
     image: "/images/landing/group-subscription.png",
     alt: "Headphone nirkabel minimalis untuk menggambarkan langganan bulanan",
-    copy: "Langganan bulanan atau tahunan agar tagihan kecil tak diam-diam menggerus saldo.",
-    badge: null,
+    copy: "Kamu udah lupa pernah coba gratis. Aplikasinya masih ingat tanggal perpanjangan. Masukin ke tagihan rutin.",
   },
   {
     name: "Needs",
     image: "/images/landing/group-needs.png",
     alt: "Perlengkapan perawatan harian minimalis di atas meja bersih",
-    copy: "Face wash, deodorant, kebutuhan rutin dengan target periode fleksibel.",
-    badge: null,
+    copy: "Face wash masih bisa digunting kemasannya. Deodoran udah kritis. Pilih mana yang perlu dibeli dulu.",
   },
   {
     name: "Wishes",
     image: "/images/landing/group-wishes.png",
     alt: "Mikrofon studio minimalis di meja kerja",
-    copy: "Daftar keinginan terpisah, simulasi dulu sebelum beli.",
-    badge: "Konfirmasi uang dingin",
+    copy: "Katanya cuma lihat-lihat. BHAPPP, mikrofon udah masuk keranjang. Coba hitung dulu kalau jadi beli.",
   },
 ] as const;
 
 const PERSONA_CARDS = [
   {
-    title: "Karyawan dengan tanggal gajian dinamis",
-    copy: "Mulai periode baru tepat saat gaji masuk, maju atau mundur tetap rapi.",
+    title: "Gajian maju, tanggal tua ikut maju.",
+    copy: "Mulai periode baru pas gaji masuk. Kalau masih ada sisa bulan lalu, pilih berapa yang mau kamu tabung.",
     surface: "bg-[#AA89F2] text-[#0B051D]",
   },
   {
-    title: "Mahasiswa dengan tagihan semester",
-    copy: "Siapkan UKT dan utang teman dari uang saku tanpa anggaran harian yang rumit.",
+    title: "Saldo jutaan. Punya kampus.",
+    copy: "Masukin UKT ke rencana wajib biar uang semesteran nggak ikut kehitung sebagai uang jajan.",
     surface: "bg-[#F3F3F5] text-[#0B051D]",
   },
   {
-    title: "Freelancer dengan pemasukan bertahap",
-    copy: "Pakai periode fleksibel untuk evaluasi sisa uang kapan pun kamu siap.",
+    title: "Revisi hari ini. Bayar kapan, Kak?",
+    copy: "Catat bayaran klien sebagai perkiraan. Baru tambahkan ke saldo kalau transferannya benar-benar masuk.",
     surface: "bg-[#FFD0E2] text-[#0B051D]",
   },
 ] as const;
@@ -105,12 +101,13 @@ export default function LandingPage() {
           <div className="mx-auto grid max-w-[1440px] gap-12 px-4 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-14 lg:px-14 lg:py-20">
             <div className="min-w-0">
               <h1 className="font-display text-[clamp(2rem,9.1vw,4rem)] font-bold leading-[1.06] tracking-[-0.045em] lg:text-[clamp(2.75rem,4.6vw,4.25rem)]">
-                Taklukkan godaan,<br />
-                <span className="text-[#FFA8CD]">selamatkan tabungan.</span>
+                Desil tinggi,<br />
+                <span className="text-[#FFA8CD]">dompet kosong?</span>
               </h1>
               <p className="mt-6 max-w-[29rem] text-base leading-relaxed text-[#E2E2E7] sm:text-lg">
-                Mau beli sesuatu sebelum gajian? Cek dulu berapa uang yang
-                tersisa setelah tagihan dan tabungan disisihkan.
+                Di atas kertas mampu. Pas buka saldo, mikir dua kali buat
+                nambah telur. Catat pengeluaran di DonJuan biar tahu sisa
+                uang jajan setelah tagihan dan tabungan.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <Link
@@ -138,7 +135,7 @@ export default function LandingPage() {
         >
           <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-14 py-16 sm:py-20 space-y-10">
             <h2 className="font-display text-3xl sm:text-4xl font-bold leading-[1.1] tracking-tight text-[#0B051D] max-w-xl">
-              Empat kelompok rencana, satu tempat keputusan.
+              Mana yang wajib dibayar, mana yang cuma lagi viral?
             </h2>
 
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -155,11 +152,6 @@ export default function LandingPage() {
                       sizes="(min-width: 1024px) 320px, (min-width: 640px) 45vw, 92vw"
                       className="object-cover"
                     />
-                    {group.badge ? (
-                      <span className="absolute top-3 left-3 inline-flex items-center rounded-full bg-[#FFD0E2] px-3 py-1 text-xs font-semibold text-[#0B051D]">
-                        {group.badge}
-                      </span>
-                    ) : null}
                   </div>
                   <div className="px-1 pb-2 space-y-1.5">
                     <h3 className="font-display text-xl font-bold text-[#0B051D]">
@@ -180,22 +172,23 @@ export default function LandingPage() {
             <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-6 space-y-3">
                 <h2 className="font-display text-3xl sm:text-4xl font-bold leading-[1.1] tracking-tight text-[#0B051D]">
-                  Satu rumus agar angka selalu cocok.
+                  Saldo dua jutaan. Beli mikrofon dulu, nggak sih?
                 </h2>
                 <p className="text-base text-[#373544] leading-relaxed max-w-lg">
-                  DonJuan memisahkan uang tabungan (uang dingin) dari uang yang
-                  siap dipakai. Sisa uang bebas selalu dihitung langsung dari
-                  saldo aktual dan rencana terbuka.
+                  Misalnya, saldo kamu Rp2.300.000. Kamu udah sisihin Rp500.000
+                  buat tabungan dan perlu Rp1.500.000 buat bayar tagihan.
+                  Cukup nggak buat beli mikrofon Rp750.000?
                 </p>
               </div>
 
               <div className="lg:col-span-6 rounded-[24px] bg-[#F3F3F5] border border-[#E2E2E7] p-6 sm:p-8">
                 <p className="font-display text-3xl sm:text-4xl font-bold text-[#0B051D] tracking-tight tabular-nums">
-                  S = F + R + T
+                  Kurang Rp450.000
                 </p>
                 <p className="mt-2 text-sm text-[#373544] leading-relaxed">
-                  Saldo aktual = Sisa uang bebas + Rencana terbuka + Tabungan
-                  tersedia
+                  Sisa uang bebas kamu Rp300.000. Kalau mikrofonnya harus
+                  dibeli sekarang, kamu perlu ambil Rp450.000 dari tabungan.
+                  Tabunganmu tinggal Rp50.000.
                 </p>
               </div>
             </div>
@@ -223,18 +216,18 @@ export default function LandingPage() {
             <div className="rounded-[32px] bg-[#F3F3F5] border border-[#E2E2E7] p-6 sm:p-10 lg:p-12 grid gap-8 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-6 space-y-5">
                 <h2 className="font-display text-3xl sm:text-4xl font-bold leading-[1.1] tracking-tight text-[#0B051D]">
-                  Siap lihat sisa uang bebasmu hari ini?
+                  Nabung? In this economy?
                 </h2>
                 <p className="text-base text-[#373544] leading-relaxed max-w-md">
-                  Daftar gratis, atur saldo awal sekali, dan mulai catat tanpa
-                  ribet.
+                  Mulai dari yang gampang dulu. Isi saldo sekarang, terus
+                  catat pengeluaran terakhir. Kopi tadi juga masuk, ya.
                 </p>
                 <div className="pt-1">
                   <Link
                     href="/daftar"
                     className="min-h-11 px-6 py-3 inline-flex items-center justify-center rounded-full bg-[#0B051D] text-base font-medium text-[#FFFFFF] hover:bg-[#1D192A] transition-colors"
                   >
-                    Coba dengan dompetmu sendiri
+                    Mulai catat gratis
                   </Link>
                 </div>
               </div>
