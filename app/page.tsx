@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BugReportLink, DevelopmentNotice } from "@/components/DevelopmentNotice";
 import Link from "next/link";
 import { LandingExampleCard } from "@/components/landing/LandingExampleCard";
 
@@ -97,6 +98,7 @@ export default function LandingPage() {
           </div>
         </div>
       </header>
+      <DevelopmentNotice />
 
       <main className="flex-1">
         <section className="bg-[#0B051D] text-[#FFFFFF]">
@@ -127,9 +129,8 @@ export default function LandingPage() {
                 </a>
               </div>
               <p className="text-xs text-[#C4C3CA] leading-relaxed max-w-lg">
-                Pencatatan virtual untuk satu dompet pribadi. DonJuan tidak
-                memindahkan dana di bank, menagih utang, atau membayar tagihan
-                otomatis.
+                DonJuan adalah proyek pribadi untuk mencatat keuangan.
+                Aplikasi ini tidak terhubung ke bank dan tidak memindahkan uang.
               </p>
             </div>
 
@@ -298,6 +299,13 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-sm">
+            <BugReportLink />
+            <Link href="/privasi" className="min-h-11 px-3 inline-flex items-center text-[#E2E2E7] hover:text-white">
+              Kebijakan privasi
+            </Link>
+            <Link href="/ketentuan" className="min-h-11 px-3 inline-flex items-center text-[#E2E2E7] hover:text-white">
+              Ketentuan layanan
+            </Link>
             <a
               href="#cara-kerja"
               className="min-h-11 px-3 inline-flex items-center text-[#E2E2E7] hover:text-[#FFFFFF]"

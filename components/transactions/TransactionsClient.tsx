@@ -27,6 +27,8 @@ export function TransactionsClient({
   trackingStart,
   items,
   totalCount,
+  page,
+  pageSize,
   categories,
   openPlans,
   initialFilters,
@@ -35,6 +37,8 @@ export function TransactionsClient({
   trackingStart: string;
   items: TransactionListItem[];
   totalCount: number;
+  page: number;
+  pageSize: number;
   categories: TxCategoryOption[];
   openPlans: TxOpenPlanOption[];
   initialFilters: {
@@ -72,6 +76,15 @@ export function TransactionsClient({
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
   const hasFilters = Boolean(q || direction || category || source || from || to);
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  function pageHref(nextPage: number) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextPage <= 1) params.delete("page");
+    else params.set("page", String(nextPage));
+    const qs = params.toString();
+    return qs ? `/transaksi?${qs}` : "/transaksi";
+  }
 
   function applyFilters(event?: React.FormEvent) {
     event?.preventDefault();
@@ -82,6 +95,7 @@ export function TransactionsClient({
     if (source) params.set("source", source);
     if (from) params.set("from", from);
     if (to) params.set("to", to);
+    params.delete("page");
     const qs = params.toString();
     router.replace(qs ? `/transaksi?${qs}` : "/transaksi");
   }
@@ -370,6 +384,18 @@ export function TransactionsClient({
           </ul>
         )}
       </section>
+
+      {totalCount > 0 ? (
+        <nav aria-label="Halaman transaksi" className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#373544]">
+          <p className="tabular-nums">
+            Menampilkan {Math.min((page - 1) * pageSize + 1, totalCount)}–{Math.min(page * pageSize, totalCount)} dari {totalCount} transaksi
+          </p>
+          <div className="flex gap-2">
+            {page > 1 ? <a href={pageHref(page - 1)} className="min-h-11 inline-flex items-center rounded-full border border-[#0B051D] px-4 font-medium text-[#0B051D]">Sebelumnya</a> : null}
+            {page < pageCount ? <a href={pageHref(page + 1)} className="min-h-11 inline-flex items-center rounded-full bg-[#0B051D] px-4 font-medium text-[#FFFFFF]">Berikutnya</a> : null}
+          </div>
+        </nav>
+      ) : null}
 
       <TransactionFormModal
         key={`${formOpen ? "open" : "closed"}-${formDirection}`}

@@ -29,6 +29,7 @@ async function PengaturanContent() {
 
   return (
     <SettingsClient
+      canDelete={Boolean(process.env.SUPABASE_SECRET_KEY && user.email)}
       email={user.email ?? ""}
       initialProfile={{
         displayName: profile.display_name,

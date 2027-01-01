@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+import { QueryFailure } from "@/components/app/QueryFailure";
 import {
   ClosePeriodClient,
   type ClosingPlanItem,
+  type ActiveScopePlan,
   type OpenSalaryPlanOption,
   type TodayTxSummary,
 } from "@/components/periods/ClosePeriodClient";
@@ -15,47 +16,20 @@ import {
   rpcGetPeriodReport,
 } from "@/lib/supabase/rpc";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllPages } from "@/lib/supabase/pagination";
 
 export const metadata: Metadata = {
   title: "Tutup Periode",
 };
 
-async function TutupPeriodeContent({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+async function TutupPeriodeContent() {
   await requireOnboardedUser();
-  const params = await searchParams;
-
-  const salaryAmountDraft = Array.isArray(params.salary_amount)
-    ? params.salary_amount[0] ?? ""
-    : params.salary_amount ?? "";
-  const salaryDescDraft = Array.isArray(params.salary_desc)
-    ? params.salary_desc[0] ?? ""
-    : params.salary_desc ?? "";
-  const salaryPlanDraft = Array.isArray(params.salary_plan)
-    ? params.salary_plan[0] ?? ""
-    : params.salary_plan ?? "";
 
   const supabase = await createClient();
   const posResult = await rpcGetFinancialPosition(supabase);
 
   if (!posResult.ok) {
-    return (
-      <div className="rounded-[32px] border border-[#931414] bg-[#FFFFFF] p-6 space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#0B051D]">
-          Halaman tutup periode belum bisa dimuat
-        </h1>
-        <p className="text-sm text-[#931414]">{posResult.error.message}</p>
-        <Link
-          href="/beranda"
-          className="min-h-11 px-5 inline-flex items-center justify-center rounded-full bg-[#0B051D] text-sm font-medium text-[#FFFFFF]"
-        >
-          Kembali ke beranda
-        </Link>
-      </div>
-    );
+    return <QueryFailure title="Tutup periode belum bisa dimuat" />;
   }
 
   const todaySnap = posResult.data;
@@ -72,6 +46,7 @@ async function TutupPeriodeContent({
         yesterdaySnap={null}
         closingReport={null}
         closingPlans={[]}
+        activeScopePlans={[]}
         openSalaryPlans={[]}
         todaySummary={{
           incomeTotal: 0,
@@ -81,7 +56,6 @@ async function TutupPeriodeContent({
           hasSalaryToday: false,
           salaryTodayTotal: 0,
         }}
-        salaryDraft={{ amountRaw: "", description: "", planId: "" }}
       />
     );
   }
@@ -92,56 +66,68 @@ async function TutupPeriodeContent({
     closingPlansRes,
     salaryPlansRes,
     todayTxRes,
+    activeScopePlansRes,
   ] = await Promise.all([
     rpcGetFinancialPosition(supabase, yesterday),
     rpcGetPeriodReport(supabase, startedOn, today),
-    supabase
-      .from("plans")
-      .select(
-        "id, direction, name, group_kind, amount, target_on, due_on, reserved_savings"
-      )
-      .eq("status", "open")
-      .lt("target_on", today)
-      .order("target_on", { ascending: true })
-      .order("id", { ascending: true }),
-    supabase
-      .from("plans")
-      .select("id, name, amount, target_on")
-      .eq("status", "open")
-      .eq("direction", "income")
-      .eq("source", "gaji")
-      .order("target_on", { ascending: true }),
-    supabase
-      .from("transactions")
-      .select("direction, amount, source")
-      .eq("occurred_on", today)
-      .is("voided_at", null),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("plans")
+        .select(
+          "id, direction, name, group_kind, amount, target_on, due_on, reserved_savings",
+          { count: "exact" }
+        )
+        .eq("status", "open")
+        .lt("target_on", today)
+        .order("target_on", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("plans")
+        .select("id, name, amount, target_on", { count: "exact" })
+        .eq("status", "open")
+        .eq("direction", "income")
+        .eq("source", "gaji")
+        .order("target_on", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("transactions")
+        .select("direction, amount, source", { count: "exact" })
+        .eq("occurred_on", today)
+        .is("voided_at", null)
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("plans")
+        .select("id, amount, target_on, reserved_savings", { count: "exact" })
+        .eq("status", "open")
+        .eq("direction", "expense")
+        .gte("target_on", today)
+        .order("target_on", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
   ]);
 
-  if (!yesterdayPosRes.ok || !closingReportRes.ok) {
-    return (
-      <div className="rounded-[32px] border border-[#931414] bg-[#FFFFFF] p-6 space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#0B051D]">
-          Ringkasan penutupan belum bisa dimuat
-        </h1>
-        <p className="text-sm text-[#931414]">
-          {!yesterdayPosRes.ok
-            ? yesterdayPosRes.error.message
-            : !closingReportRes.ok
-              ? closingReportRes.error.message
-              : "Terjadi kendala saat membaca data periode."}
-        </p>
-        <Link
-          href="/periode/tutup"
-          className="min-h-11 px-5 inline-flex items-center justify-center rounded-full bg-[#0B051D] text-sm font-medium text-[#FFFFFF]"
-        >
-          Coba muat ulang
-        </Link>
-      </div>
-    );
+  if (
+    !yesterdayPosRes.ok ||
+    !closingReportRes.ok ||
+    closingPlansRes.error ||
+    salaryPlansRes.error ||
+    todayTxRes.error ||
+    activeScopePlansRes.error
+  ) {
+    return <QueryFailure title="Ringkasan penutupan belum bisa dimuat" />;
   }
 
-  const closingPlans: ClosingPlanItem[] = (closingPlansRes.data ?? []).map(
+  const closingPlans: ClosingPlanItem[] = closingPlansRes.data.map(
     (row) => ({
       id: row.id as string,
       direction: row.direction as Direction,
@@ -154,7 +140,7 @@ async function TutupPeriodeContent({
     })
   );
 
-  const openSalaryPlans: OpenSalaryPlanOption[] = (salaryPlansRes.data ?? []).map(
+  const openSalaryPlans: OpenSalaryPlanOption[] = salaryPlansRes.data.map(
     (row) => ({
       id: row.id as string,
       name: row.name as string,
@@ -162,6 +148,12 @@ async function TutupPeriodeContent({
       targetOn: row.target_on as string,
     })
   );
+
+  const activeScopePlans: ActiveScopePlan[] = activeScopePlansRes.data.map((row) => ({
+    amount: Number(row.amount),
+    targetOn: row.target_on as string,
+    reservedSavings: Number(row.reserved_savings),
+  }));
 
   const todaySummary: TodayTxSummary = {
     incomeTotal: 0,
@@ -194,22 +186,14 @@ async function TutupPeriodeContent({
       yesterdaySnap={yesterdayPosRes.data}
       closingReport={closingReportRes.data}
       closingPlans={closingPlans}
+      activeScopePlans={activeScopePlans}
       openSalaryPlans={openSalaryPlans}
       todaySummary={todaySummary}
-      salaryDraft={{
-        amountRaw: salaryAmountDraft,
-        description: salaryDescDraft,
-        planId: salaryPlanDraft,
-      }}
     />
   );
 }
 
-export default function TutupPeriodePage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default function TutupPeriodePage() {
   return (
     <Suspense
       fallback={
@@ -218,7 +202,7 @@ export default function TutupPeriodePage({
         </div>
       }
     >
-      <TutupPeriodeContent searchParams={searchParams} />
+      <TutupPeriodeContent />
     </Suspense>
   );
 }

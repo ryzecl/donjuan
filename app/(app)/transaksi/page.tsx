@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { TransactionsClient } from "@/components/transactions/TransactionsClient";
 import type { TransactionListItem } from "@/components/transactions/TransactionDetailModal";
@@ -11,6 +10,8 @@ import { requireOnboardedUser } from "@/lib/auth/session";
 import type { Direction, IncomeSource } from "@/lib/finance/types";
 import { rpcGetFinancialPosition } from "@/lib/supabase/rpc";
 import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_PAGE_SIZE, fetchAllPages, pageOffset } from "@/lib/supabase/pagination";
+import { QueryFailure } from "@/components/app/QueryFailure";
 
 export const metadata: Metadata = {
   title: "Transaksi",
@@ -38,6 +39,8 @@ async function TransaksiContent({
   const source = readParam(params, "source");
   const from = readParam(params, "from");
   const to = readParam(params, "to");
+  const pageParam = Number(readParam(params, "page"));
+  const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
 
   const supabase = await createClient();
 
@@ -50,7 +53,7 @@ async function TransaksiContent({
     .is("voided_at", null)
     .order("occurred_on", { ascending: false })
     .order("id", { ascending: false })
-    .limit(100);
+    .range(pageOffset(page), pageOffset(page) + DEFAULT_PAGE_SIZE - 1);
 
   if (direction === "income" || direction === "expense") {
     txQuery = txQuery.eq("direction", direction);
@@ -78,31 +81,26 @@ async function TransaksiContent({
       .from("categories")
       .select("id, name, archived_at")
       .order("name", { ascending: true }),
-    supabase
-      .from("plans")
-      .select(
-        "id, direction, name, amount, source, category_id, reserved_savings, group_kind"
-      )
-      .eq("status", "open")
-      .order("target_on", { ascending: true })
-      .limit(100),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("plans")
+        .select(
+          "id, direction, name, amount, source, category_id, reserved_savings, group_kind",
+          { count: "exact" }
+        )
+        .eq("status", "open")
+        .order("target_on", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
   ]);
 
   if (!posResult.ok) {
-    return (
-      <div className="rounded-[32px] border border-[#931414] bg-[#FFFFFF] p-6 space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#0B051D]">
-          Transaksi belum bisa dimuat
-        </h1>
-        <p className="text-sm text-[#931414]">{posResult.error.message}</p>
-        <Link
-          href="/transaksi"
-          className="min-h-11 px-5 inline-flex items-center justify-center rounded-full bg-[#0B051D] text-sm font-medium text-[#FFFFFF]"
-        >
-          Coba muat ulang
-        </Link>
-      </div>
-    );
+    return <QueryFailure title="Transaksi belum bisa dimuat" />;
+  }
+
+  if (txResult.error || catResult.error || planResult.error) {
+    return <QueryFailure title="Data transaksi belum lengkap" />;
   }
 
   const txRows = txResult.data ?? [];
@@ -110,14 +108,18 @@ async function TransaksiContent({
   const withdrawalByTx = new Map<string, number>();
 
   if (txIds.length > 0) {
-    const { data: savingsRows } = await supabase
+    const savingsResult = await supabase
       .from("savings_entries")
       .select("transaction_id, amount")
       .eq("reason", "purchase")
       .is("voided_at", null)
       .in("transaction_id", txIds);
 
-    for (const s of savingsRows ?? []) {
+    if (savingsResult.error) {
+      return <QueryFailure title="Rincian transaksi belum lengkap" />;
+    }
+
+    for (const s of savingsResult.data ?? []) {
       if (s.transaction_id) {
         withdrawalByTx.set(s.transaction_id as string, Number(s.amount));
       }
@@ -159,6 +161,8 @@ async function TransaksiContent({
       trackingStart={profile.tracking_start}
       items={items}
       totalCount={txResult.count ?? items.length}
+      page={page}
+      pageSize={DEFAULT_PAGE_SIZE}
       categories={categories}
       openPlans={openPlans}
       initialFilters={{ q, direction, category, source, from, to }}

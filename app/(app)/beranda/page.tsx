@@ -15,6 +15,7 @@ import {
 import { rpcGetFinancialPosition } from "@/lib/supabase/rpc";
 import { createClient } from "@/lib/supabase/server";
 import BerandaLoading from "./loading";
+import { QueryFailure } from "@/components/app/QueryFailure";
 
 export const metadata: Metadata = {
   title: "Beranda",
@@ -52,20 +53,11 @@ async function BerandaContent({
     ]);
 
   if (!posResult.ok) {
-    return (
-      <div className="rounded-[32px] border border-[#931414] bg-[#FFFFFF] p-6 space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#0B051D]">
-          Ringkasan saldo belum bisa dimuat
-        </h1>
-        <p className="text-sm text-[#931414]">{posResult.error.message}</p>
-        <Link
-          href="/beranda"
-          className="min-h-11 px-5 inline-flex items-center justify-center rounded-full bg-[#0B051D] text-sm font-medium text-[#FFFFFF]"
-        >
-          Coba muat ulang
-        </Link>
-      </div>
-    );
+    return <QueryFailure title="Ringkasan saldo belum bisa dimuat" />;
+  }
+
+  if (recentTxResult.error || catResult.error || duePlanResult.error) {
+    return <QueryFailure title="Beranda belum bisa dimuat lengkap" />;
   }
 
   const snap = posResult.data;

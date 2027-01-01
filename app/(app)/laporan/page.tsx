@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import {
   ReportsClient,
@@ -26,6 +25,8 @@ import {
   rpcGetPeriodReport,
 } from "@/lib/supabase/rpc";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllPages } from "@/lib/supabase/pagination";
+import { QueryFailure } from "@/components/app/QueryFailure";
 
 export const metadata: Metadata = {
   title: "Laporan",
@@ -82,20 +83,14 @@ async function LaporanContent({
   ]);
 
   if (!posRes.ok) {
-    return (
-      <div className="rounded-[32px] border border-[#931414] bg-[#FFFFFF] p-6 space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#0B051D]">
-          Laporan belum bisa dimuat
-        </h1>
-        <p className="text-sm text-[#931414]">{posRes.error.message}</p>
-        <Link
-          href="/laporan"
-          className="min-h-11 px-5 inline-flex items-center justify-center rounded-full bg-[#0B051D] text-sm font-medium text-[#FFFFFF]"
-        >
-          Coba muat ulang
-        </Link>
-      </div>
-    );
+    return <QueryFailure title="Laporan belum bisa dimuat" />;
+  }
+
+  if (periodsRes.error || categoriesRes.error) {
+    return <QueryFailure title="Data laporan belum lengkap" />;
+  }
+  if (!historyRes.ok) {
+    return <QueryFailure title="Histori laporan belum bisa dimuat" />;
   }
 
   const today = posRes.data.as_of;
@@ -138,43 +133,37 @@ async function LaporanContent({
 
   const twelveMonthsStart = addMonthsClamped(`${today.slice(0, 7)}-01`, -11, 1);
 
-  const [reportRes, txRes, analyticsTxRes] = await Promise.all([
+  const [reportRes, txRes, analyticsTxResult] = await Promise.all([
     rpcGetPeriodReport(supabase, rangeStart, rangeEndExclusive),
     supabase
       .from("transactions")
       .select(
-        "id, direction, amount, occurred_on, source, category_id, description"
+        "id, direction, amount, occurred_on, source, category_id, description",
+        { count: "exact" }
       )
       .is("voided_at", null)
       .gte("occurred_on", rangeStart)
       .lt("occurred_on", rangeEndExclusive)
       .order("occurred_on", { ascending: false })
       .order("id", { ascending: false })
-      .limit(100),
-    supabase
+      .limit(8),
+    fetchAllPages((from, to) => supabase
       .from("transactions")
-      .select("id, direction, amount, occurred_on, category_id, description")
+      .select("id, direction, amount, occurred_on, category_id, description", { count: "exact" })
       .is("voided_at", null)
       .gte("occurred_on", twelveMonthsStart)
       .lte("occurred_on", today)
-      .order("occurred_on", { ascending: true }),
+      .order("occurred_on", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to)),
   ]);
 
   if (!reportRes.ok) {
-    return (
-      <div className="rounded-[32px] border border-[#931414] bg-[#FFFFFF] p-6 space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#0B051D]">
-          Ringkasan laporan belum bisa dimuat
-        </h1>
-        <p className="text-sm text-[#931414]">{reportRes.error.message}</p>
-        <Link
-          href="/laporan"
-          className="min-h-11 px-5 inline-flex items-center justify-center rounded-full bg-[#0B051D] text-sm font-medium text-[#FFFFFF]"
-        >
-          Coba muat ulang
-        </Link>
-      </div>
-    );
+    return <QueryFailure title="Ringkasan laporan belum bisa dimuat" />;
+  }
+
+  if (txRes.error || analyticsTxResult.error) {
+    return <QueryFailure title="Ringkasan laporan belum lengkap" />;
   }
 
   const categoryMap: Record<string, string> = {};
@@ -194,7 +183,7 @@ async function LaporanContent({
     description: (row.description as string | null) ?? null,
   }));
 
-  const analyticsTxs: AnalyticsTxInput[] = (analyticsTxRes.data ?? []).map(
+  const analyticsTxs: AnalyticsTxInput[] = analyticsTxResult.data.map(
     (row) => ({
       id: row.id as string,
       direction: row.direction as Direction,
@@ -225,12 +214,12 @@ async function LaporanContent({
       selectedMonth={selectedMonth}
       report={reportRes.data}
       transactions={transactions}
+      transactionCount={txRes.count ?? transactions.length}
       categoryMap={categoryMap}
       trend={trend}
       peakAnalysis={peakAnalysis}
       periodicPatterns={periodicPatterns}
-      historyItems={historyRes.ok ? historyRes.data.items : []}
-      historyError={historyRes.ok ? null : historyRes.error.message}
+      historyItems={historyRes.data.items}
     />
   );
 }

@@ -1,10 +1,15 @@
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/app/AppShell";
+import { SalaryDraftProvider } from "@/components/app/SalaryDraft";
 import { requireOnboardedUser } from "@/lib/auth/session";
 
 async function AuthenticatedShell({ children }: { children: ReactNode }) {
   const { profile } = await requireOnboardedUser();
-  return <AppShell displayName={profile.display_name}>{children}</AppShell>;
+  return (
+    <SalaryDraftProvider key={profile.user_id}>
+      <AppShell displayName={profile.display_name}>{children}</AppShell>
+    </SalaryDraftProvider>
+  );
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {

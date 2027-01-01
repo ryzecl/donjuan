@@ -111,6 +111,9 @@ export async function closePeriodAction(input: {
   }> = [];
 
   for (const decision of input.decisions) {
+    if (salaryPayload?.plan_id && decision.plan_id === salaryPayload.plan_id) {
+      continue;
+    }
     if (!VALID_ACTIONS.has(decision.action)) {
       return {
         ok: false,

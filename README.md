@@ -5,7 +5,7 @@
 
 Aplikasi web keuangan pribadi satu dompet untuk menjawab satu pertanyaan harian: setelah menyisihkan tabungan dan menyiapkan tagihan, berapa uang bebas yang tersisa?
 
-Status saat ini: **DonJuan v1.0 (Tahap 0 sampai 6 selesai diverifikasi secara lokal dan terhadap hosted Supabase development)**. Persiapan rilis ini terpisah dari tindakan deploy ke produksi. Fitur v1.1 (Mas Juan) dan v1.2 sengaja belum diimplementasikan.
+Status v1.0 masih dalam verifikasi prarilis. Lihat [bukti dan batas pengujian](QA.md#verifikasi-perbaikan-audit) sebelum deploy. Mas Juan dan fitur v1.2 tetap di luar cakupan.
 
 ## Peta dokumen
 
@@ -38,7 +38,7 @@ Copy-Item .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Ya | Publik | Publishable key Supabase (aman di browser dengan RLS aktif) |
 | `NEXT_PUBLIC_APP_URL` | Ya | Publik | Origin kanonikal aplikasi (mis. `http://localhost:3000` atau domain produksi) untuk metadata OG dan redirect auth |
 | `SUPABASE_DB_URL` | Tidak | Rahasia | Opsional untuk pengujian CLI/PSQL lokal atau staging. Jangan pernah diberi awalan `NEXT_PUBLIC_` |
-| `SUPABASE_SECRET_KEY` | Tidak | Rahasia | Opsional untuk script uji internal. Jangan pernah diberi awalan `NEXT_PUBLIC_` atau di-commit |
+| `SUPABASE_SECRET_KEY` | Untuk hapus akun mandiri | Rahasia | Secret key proyek Supabase di server saja. Tanpa key, pengguna bisa meminta penghapusan lewat kontak pengelola. Jangan memakai awalan `NEXT_PUBLIC_` |
 
 Jangan pernah melakukan commit `.env.local`.
 
@@ -51,6 +51,23 @@ Pada Supabase Dashboard (`Authentication -> URL Configuration`):
   - `<origin>/atur-sandi`
 
 Seluruh redirect `/auth/callback` dan halaman privat sudah diberi header `Cache-Control: no-store, private`.
+
+### Login Google
+
+Aktivasi ditunda. Lanjutkan dari [panduan login Google DonJuan](docs/LOGIN-GOOGLE.md) untuk URL proyek, langkah konfigurasi, dan pengujian.
+
+1. Di Google Auth Platform, buat aplikasi External. Isi nama DonJuan, email dukungan dan kontak pengembang. Mulai dalam mode Testing. Pilih akses dasar `openid`, email dan profil. Jangan aktifkan akses Gmail.
+2. Buat OAuth client berjenis Web application. Masukkan origin website seperti `http://localhost:3000` di Authorized JavaScript origins. Di Authorized redirect URIs, salin Callback URL dari provider Google di Supabase, biasanya `https://<project-ref>.supabase.co/auth/v1/callback`.
+3. Di Supabase Authentication, pilih provider Google. Aktifkan, isi Client ID dan Client Secret, lalu simpan. Simpan secret hanya di konfigurasi provider. Tidak ada migrasi database atau environment variable Google yang diperlukan di Next.js.
+4. Cocokkan Site URL, daftar Redirect URLs dan `NEXT_PUBLIC_APP_URL` dengan origin yang digunakan. Supabase mengembalikan pengguna ke `<origin>/auth/callback`. Gunakan HTTPS untuk produksi.
+5. Uji akun baru, akun lama, batal di Google dan login email biasa. Jika provider mati, tombol memberikan pesan dan form email tetap tersedia. Sebelum publikasi, lengkapi informasi privasi dan konfigurasi produksi Google. Untuk membatasi akses penguji, gunakan pembatasan di aplikasi atau hosting juga.
+
+## Privasi dan hak pengguna
+
+- Halaman publik tersedia di `/privasi` dan `/ketentuan`. Tinjau [penilaian dampak](docs/PENILAIAN-DAMPAK.md) dan [evaluasi PSE](docs/EVALUASI-PSE.md) sebelum peluncuran. Konfirmasi kontak pengelola, masa retensi backup dan log, lokasi penyedia, serta prosedur pemulihan dan penanganan insiden.
+- Di Pengaturan, **Unduh data saya** mengambil JSON dari `GET /api/akun/ekspor` menggunakan sesi pengguna dan RLS. Berkas memuat profil dan catatan terkait, termasuk transaksi yang dibatalkan. Log internal operasi, kredensial dan token tidak disertakan.
+- Untuk **Hapus akun**, gunakan secret key khusus server dari Supabase Project Settings → API Keys → Secret keys. Pasang di environment server sebagai `SUPABASE_SECRET_KEY` dan restart atau redeploy. Kunci ini punya akses administratif. Jangan kirim ke browser, log, chat atau Git. Jangan gunakan secret dari Google Cloud.
+- Penghapusan memerlukan login kata sandi atau Google dalam 10 menit terakhir, centang konfirmasi dan ketik HAPUS. Server memeriksa akun dan waktu autentikasi, lalu meminta Supabase Auth menghapus hanya akun yang sedang login. Foreign key menghapus data terkait dari sistem aktif. Tidak ada migrasi tambahan. Salinan di perangkat dan backup memerlukan penanganan terpisah.
 
 ## Prosedur Migrasi Database & Verifikasi
 
@@ -89,21 +106,15 @@ Jalankan [supabase/tests/01_verify_schema_rls_and_qa.sql](supabase/tests/01_veri
 
 Seluruh 19 berkas lama yang sudah tidak terpakai sudah dibersihkan. Saat ini `public/images/landing/` hanya berisi **6 foto editorial khusus landing page** (`hero-cafe.png`, `group-wajib.png`, `group-subscription.png`, `group-needs.png`, `group-wishes.png`, dan `cta-desk.png`) yang dilayani melalui `next/image`. Ikon, manifest, dan OG image DonJuan dihasilkan langsung dari `app/icon.tsx`, `app/apple-icon.tsx`, `app/manifest.ts`, dan `app/opengraph-image.tsx`.
 
-## Ringkasan Bukti QA v1.0
+## Ringkasan verifikasi
 
-| ID | Cakupan | Status | Bukti |
-| --- | --- | --- | --- |
-| A | Rekonsiliasi end-to-end (`S = F + R + T`) | Lulus otomatis & DB | `tests/qa-fixtures.test.ts`, `tests/finance/engine.test.ts`, `supabase/tests/01_verify_schema_rls_and_qa.sql` |
-| B1–B10 | Tutup periode, gaji, quick close, defisit, anchor 31, gaji awal, late close, fleksibel, batas kalender, histori | Lulus otomatis | `tests/finance/dates.test.ts`, `tests/finance/engine.test.ts`, `tests/finance/stage5-periods-reports.test.ts` |
-| C1–C9 | Validasi IDR, varians bayar/koreksi/void, cicilan, berulang, wishlist, tabungan internal, proyeksi, arsip kategori | Lulus otomatis (C9 DB) | `tests/finance/{currency,plans,engine,stage3-validation,stage4-planning}.test.ts` |
-| D1 | Auth, redirect, callback `no-store`, recovery | Lulus HTTP & unit; uji email nyata saat staging | `tests/auth/routes.test.ts`, `proxy.ts`, `app/auth/callback/route.ts` |
-| D2 | RLS, grant, isolasi akun & blokir anonim | Lulus DB & live anon probe | `01_verify_schema_rls_and_qa.sql` + live anon REST/RPC probe (`42501`/ditolak) |
-| D3–D4 | Idempotensi `requestId`, konflik versi `DJ_VERSION_CONFLICT` | Lulus DB & unit; uji dua tab manual disarankan | `tests/supabase/errors.test.ts`, `01_verify_schema_rls_and_qa.sql`, UI `ClosePeriodClient` |
-| D5–D7 | Responsif 320–1440px, aksesibilitas, loading/error, branding | Lulus audit kode & HTTP; uji browser nyata disarankan | `app/error.tsx`, `app/(app)/error.tsx`, `app/not-found.tsx`, `app/globals.css` |
+Jalankan lint, typecheck, test dan build dari tabel perintah di atas. Di database uji terisolasi, terapkan lima migrasi sesuai urutan lalu jalankan [uji schema dan RLS](supabase/tests/01_verify_schema_rls_and_qa.sql), [uji gaji](supabase/tests/02_close_salary.sql) dan [uji penghapusan akun](supabase/tests/03_delete_account.sql). Ketiganya memakai data sintetis dalam transaksi yang dibatalkan setelah pengujian.
+
+[QA.md](QA.md#verifikasi-perbaikan-audit) memisahkan hasil pengujian lokal dari alur yang masih memerlukan staging, termasuk autentikasi, pengiriman email dan interaksi dua tab.
 
 ## Checklist Sebelum Deploy ke Produksi
 
 1. Aset lama di `public/` sudah dibersihkan.
-2. Pastikan proyek Supabase produksi sudah menjalankan seluruh 5 migrasi dan `01_verify_schema_rls_and_qa.sql`.
+2. Verifikasi migrasi dan ketiga skrip SQL di lingkungan uji. Pastikan versi schema produksi sesuai dengan lima migrasi yang telah diuji.
 3. Set `NEXT_PUBLIC_APP_URL` sesuai domain produksi dan daftarkan `<domain>/auth/callback` serta `<domain>/atur-sandi` di Supabase Auth Redirect URLs.
 4. Lakukan satu putaran uji manual di browser desktop dan mobile nyata (setup akun baru, transaksi, rencana/wish, tutup periode, koreksi histori, logout/login ulang).

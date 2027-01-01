@@ -61,3 +61,20 @@ Laporan akhir harus menunjukkan 4 pengeluaran sejumlah 3400000, pemasukan nol da
 ## Bukti penyelesaian
 
 Otomatiskan hitungan A–C sebagai unit test dan integrasi database sesuai kebutuhan. Jalankan D2–D4 pada database uji dengan sesi pengguna biasa. Uji alur utama di browser dari setup sampai laporan dan simpan hasil per ukuran layar. Catat per ID status lulus, gagal atau belum diuji, perintah, lingkungan dan alasan bila terhambat. Jangan menyatakan fitur selesai berdasarkan lint saja.
+
+## Verifikasi perbaikan audit
+
+| Area | Bukti lokal | Batas pengujian |
+| --- | --- | --- |
+| A, C3, D2–D4 | Lima migrasi dan `supabase/tests/01_verify_schema_rls_and_qa.sql` lulus di PostgreSQL 18 sementara dengan tabel auth.users dan fungsi auth.uid() simulasi | Belum menguji sesi Auth sungguhan atau dua tab secara bersamaan |
+| B1, B2 dan gaji terlambat | `supabase/tests/02_close_salary.sql` lulus dengan saldo Rp500.000, gaji Rp4.500.000, tunggakan Rp500.000 dan UKT Rp2.000.000. F akhir Rp2.500.000. Retry menghasilkan satu transaksi gaji | Uji SQL memanggil RPC langsung. Pemilihan keputusan di form diuji terpisah lewat `tests/finance/close-preview.test.ts` |
+| Privasi gaji | `tests/finance/salary-privacy.test.ts` memeriksa kode pengirim dan penerima draf | Draf berlaku selama navigasi dalam aplikasi dan hilang saat refresh. Uji URL dan histori browser dengan akun staging |
+| D5 | Edge headless menguji fungsi fokus dengan dialog sintetis. Fokus awal, Tab, Shift+Tab, pemindahan fokus dari luar dan pengembalian fokus lulus | Uji lagi setiap modal nyata dengan keyboard dan pembaca layar |
+| D6 dan laporan | `tests/supabase/pagination.test.ts` mencakup batas respons, jumlah tepat dan kegagalan saat membaca halaman berikutnya | Uji respons PostgREST asli dan tombol coba lagi pada akun staging |
+
+### Langkah manual tersisa di staging
+
+1. Buat lebih dari 100 transaksi dan entri tabungan. Pindah halaman, uji filter transaksi, lalu cocokkan jumlah total dengan laporan. Untuk tren 12 bulan, pakai data melebihi batas satu respons API dan cocokkan setiap bulan.
+2. Simulasikan query yang gagal di beranda, transaksi, laporan, tabungan dan penutupan. Pastikan ada pesan serta tombol muat ulang, tanpa detail SQL. Penutupan tidak boleh bisa dikirim saat data belum lengkap.
+3. Pilih estimasi gaji yang sudah lewat, mulai periode dari form transaksi dan ubah tanggal berikutnya. Periksa F terhadap rencana di awal periode, sehari sebelum batas akhir dan tepat di batas akhir. Sesudah konfirmasi, bandingkan dengan beranda dan cek hanya ada satu gaji.
+4. Jalankan D1–D7 dengan akun staging. Catat hasil verifikasi browser, callback email, sesi, isolasi akun, layout privat dan kegagalan jaringan sebelum menyatakan siap rilis.

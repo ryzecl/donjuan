@@ -1,5 +1,7 @@
 "use client";
 
+import { dialogFocus } from "@/components/app/dialogFocus";
+
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { allocateWishAction, releaseWishAction } from "@/app/actions/wishes";
 import { formatRupiah, parseRupiahInput } from "@/lib/finance/currency";
@@ -156,6 +158,7 @@ export function WishAllocationModal({
       }}
     >
       <div
+        ref={dialogFocus}
         role="dialog"
         aria-modal="true"
         aria-labelledby="wish-alloc-title"

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import {
   SavingsClient,
@@ -10,24 +9,30 @@ import { requireOnboardedUser } from "@/lib/auth/session";
 import type { SavingsKind, SavingsReason } from "@/lib/finance/types";
 import { rpcGetFinancialPosition } from "@/lib/supabase/rpc";
 import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_PAGE_SIZE, pageOffset } from "@/lib/supabase/pagination";
+import { QueryFailure } from "@/components/app/QueryFailure";
 
 export const metadata: Metadata = {
   title: "Tabungan",
 };
 
-async function TabunganContent() {
+async function TabunganContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { profile } = await requireOnboardedUser();
+  const params = await searchParams;
+  const rawPage = Array.isArray(params.page) ? params.page[0] : params.page;
+  const parsedPage = Number(rawPage);
+  const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const supabase = await createClient();
 
   const [posResult, historyResult, reservedResult] = await Promise.all([
     rpcGetFinancialPosition(supabase),
     supabase
       .from("savings_entries")
-      .select("id, kind, amount, occurred_on, reason, note")
+      .select("id, kind, amount, occurred_on, reason, note", { count: "exact" })
       .is("voided_at", null)
       .order("occurred_on", { ascending: false })
       .order("id", { ascending: false })
-      .limit(100),
+      .range(pageOffset(page), pageOffset(page) + DEFAULT_PAGE_SIZE - 1),
     supabase
       .from("plans")
       .select("id, name, reserved_savings")
@@ -37,20 +42,11 @@ async function TabunganContent() {
   ]);
 
   if (!posResult.ok) {
-    return (
-      <div className="rounded-[32px] border border-[#931414] bg-[#FFFFFF] p-6 space-y-3">
-        <h1 className="font-display text-2xl font-bold text-[#0B051D]">
-          Tabungan belum bisa dimuat
-        </h1>
-        <p className="text-sm text-[#931414]">{posResult.error.message}</p>
-        <Link
-          href="/tabungan"
-          className="min-h-11 px-5 inline-flex items-center justify-center rounded-full bg-[#0B051D] text-sm font-medium text-[#FFFFFF]"
-        >
-          Coba muat ulang
-        </Link>
-      </div>
-    );
+    return <QueryFailure title="Tabungan belum bisa dimuat" />;
+  }
+
+  if (historyResult.error || reservedResult.error) {
+    return <QueryFailure title="Data tabungan belum lengkap" />;
   }
 
   const history: SavingsHistoryItem[] = (historyResult.data ?? []).map(
@@ -77,19 +73,22 @@ async function TabunganContent() {
       snapshot={posResult.data}
       trackingStart={profile.tracking_start}
       history={history}
+      totalCount={historyResult.count ?? history.length}
+      page={page}
+      pageSize={DEFAULT_PAGE_SIZE}
       reservedWishes={reservedWishes}
     />
   );
 }
 
-export default function TabunganPage() {
+export default function TabunganPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <Suspense
       fallback={
         <div className="py-6 text-sm text-[#615F6D]">Memuat tabungan...</div>
       }
     >
-      <TabunganContent />
+      <TabunganContent searchParams={searchParams} />
     </Suspense>
   );
 }

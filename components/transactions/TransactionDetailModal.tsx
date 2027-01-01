@@ -1,5 +1,7 @@
 "use client";
 
+import { dialogFocus } from "@/components/app/dialogFocus";
+
 import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -51,7 +53,6 @@ export function TransactionDetailModal({
   activePeriodStart?: string;
   dataVersion: number;
 }) {
-  const closeRef = useRef<HTMLButtonElement | null>(null);
   const requestIdRef = useRef<string | null>(null);
 
   const [amountRaw, setAmountRaw] = useState(() =>
@@ -71,7 +72,6 @@ export function TransactionDetailModal({
 
   useEffect(() => {
     if (!item) return;
-    closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -172,6 +172,7 @@ export function TransactionDetailModal({
       onClick={onClose}
     >
       <div
+        ref={dialogFocus}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tx-detail-title"
@@ -186,7 +187,6 @@ export function TransactionDetailModal({
             Detail & koreksi
           </h2>
           <button
-            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"

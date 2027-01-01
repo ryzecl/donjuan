@@ -1,11 +1,20 @@
 import { describe, expect, it } from "bun:test";
 import {
+  googleReturnPath,
   isGuestAuthPath,
   isPrivatePath,
   sanitizeNextPath,
 } from "@/lib/auth/routes";
 
 describe("auth route guards and redirect sanitization", () => {
+  it("returns Google users only to private paths without forwarding query data", () => {
+    expect(googleReturnPath("/rencana/123?tab=wishes#detail")).toBe("/rencana/123");
+    expect(googleReturnPath("/transaksi?q=rahasia")).toBe("/transaksi");
+    for (const path of [undefined, "/masuk", "//example.org", "/auth/callback", "/beranda/../masuk"]) {
+      expect(googleReturnPath(path)).toBe("/beranda");
+    }
+  });
+
   it("classifies private and guest auth paths accurately", () => {
     expect(isPrivatePath("/beranda")).toBe(true);
     expect(isPrivatePath("/rencana/123")).toBe(true);

@@ -1,6 +1,9 @@
 "use client";
 
+import { dialogFocus } from "@/components/app/dialogFocus";
+
 import { X } from "lucide-react";
+import { useStartClose } from "@/components/app/SalaryDraft";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { saveTransactionAction } from "@/app/actions/transactions";
@@ -54,7 +57,7 @@ export function TransactionFormModal({
   categories: TxCategoryOption[];
   openPlans: TxOpenPlanOption[];
 }) {
-  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const startClose = useStartClose();
   const requestIdRef = useRef<string | null>(null);
   const lastFingerprintRef = useRef<string>("");
 
@@ -77,7 +80,6 @@ export function TransactionFormModal({
 
   useEffect(() => {
     if (!open) return;
-    closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -234,6 +236,7 @@ export function TransactionFormModal({
       onClick={onClose}
     >
       <div
+        ref={dialogFocus}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tx-modal-title"
@@ -248,7 +251,6 @@ export function TransactionFormModal({
             Catat transaksi
           </h2>
           <button
-            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
@@ -450,26 +452,19 @@ export function TransactionFormModal({
                 di periode lama (Catat saja). Bila ingin memulai periode baru
                 sekaligus, gaji ditahan sebagai draf sampai kamu konfirmasi.
               </p>
-              <Link
-                href={(() => {
-                  const qs = new URLSearchParams();
-                  if (parsedAmount !== null) {
-                    qs.set("salary_amount", String(parsedAmount));
-                  }
-                  if (description.trim()) {
-                    qs.set("salary_desc", description.trim());
-                  }
-                  if (planId) {
-                    qs.set("salary_plan", planId);
-                  }
-                  const query = qs.toString();
-                  return query ? `/periode/tutup?${query}` : "/periode/tutup";
-                })()}
-                onClick={onClose}
+              <button
+                type="button"
+                onClick={() => {
+                  startClose({
+                    amountRaw: parsedAmount === null ? "" : String(parsedAmount),
+                    description: description.trim(),
+                    planId,
+                  });
+                }}
                 className="min-h-11 px-4 inline-flex items-center justify-center rounded-full border border-[#0B051D] bg-[#FFFFFF] text-xs font-medium text-[#0B051D] hover:bg-[#E2E2E7]"
               >
                 Mulai periode hari ini
-              </Link>
+              </button>
             </div>
           ) : null}
 

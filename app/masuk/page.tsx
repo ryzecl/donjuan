@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { SignInForm } from "@/components/auth/SignInForm";
+import { GoogleSignIn } from "@/components/auth/GoogleSignIn";
 import { sanitizeNextPath } from "@/lib/auth/routes";
 
 export const metadata: Metadata = {
@@ -22,19 +23,30 @@ async function SignInContent({
   const initialError =
     rawError === "link_expired"
       ? "Tautan verifikasi sudah kedaluwarsa atau tidak valid. Masuk atau minta tautan baru."
-      : undefined;
+      : rawError === "google"
+        ? "Login Google dibatalkan atau gagal. Coba lagi atau masuk dengan email."
+        : undefined;
 
   const initialNotice =
     rawNotice === "signed_out"
       ? "Kamu sudah keluar dari akun."
-      : undefined;
+      : rawNotice === "deleted" ? "Akun dan catatan DonJuan kamu sudah dihapus dari sistem aktif." : undefined;
 
+  const nextPath = sanitizeNextPath(rawNext, "/beranda");
   return (
-    <SignInForm
-      nextPath={sanitizeNextPath(rawNext, "/beranda")}
-      initialNotice={initialNotice}
-      initialError={initialError}
-    />
+    <>
+      <GoogleSignIn nextPath={nextPath} />
+      <SignInForm nextPath={nextPath} initialNotice={initialNotice} initialError={initialError} />
+      <p className="mt-4 text-sm leading-relaxed text-[#373544]">
+        Pertama kali pakai Google? DonJuan akan membuat akun jika kamu belum punya.{" "}
+        <Link href="/privasi" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+          Kebijakan privasi
+        </Link>{" "}dan{" "}
+        <Link href="/ketentuan" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+          ketentuan layanan
+        </Link>
+      </p>
+    </>
   );
 }
 

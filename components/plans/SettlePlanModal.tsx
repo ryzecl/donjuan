@@ -1,5 +1,7 @@
 "use client";
 
+import { dialogFocus } from "@/components/app/dialogFocus";
+
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { settlePlanAction } from "@/app/actions/plans";
 import { formatRupiah, parseRupiahInput } from "@/lib/finance/currency";
@@ -169,6 +171,7 @@ export function SettlePlanModal({
       }}
     >
       <div
+        ref={dialogFocus}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settle-plan-title"

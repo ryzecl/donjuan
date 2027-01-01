@@ -1,5 +1,8 @@
 "use client";
 
+import { dialogFocus } from "@/components/app/dialogFocus";
+import { DevelopmentNotice } from "@/components/DevelopmentNotice";
+
 import {
   ArrowLeftRight,
   BarChart3,
@@ -13,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { signOutAction } from "@/app/actions/auth";
 
 const DESKTOP_NAV = [
@@ -57,8 +60,6 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [quickOpen, setQuickOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
 
   const initials = displayName
     .trim()
@@ -69,12 +70,10 @@ export function AppShell({
 
   useEffect(() => {
     if (!quickOpen) return;
-    closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setQuickOpen(false);
-        triggerRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -155,6 +154,7 @@ export function AppShell({
             </span>
           </Link>
         </header>
+        <DevelopmentNotice />
 
         <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 lg:py-10 pb-28 lg:pb-12 max-w-[1600px] w-full mx-auto min-w-0">
           {children}
@@ -188,7 +188,6 @@ export function AppShell({
           </Link>
           <div className="flex justify-center">
             <button
-              ref={triggerRef}
               type="button"
               onClick={() => setQuickOpen(true)}
               aria-label="Buka aksi cepat tambah"
@@ -226,10 +225,10 @@ export function AppShell({
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B051D]/50 p-4"
           onClick={() => {
             setQuickOpen(false);
-            triggerRef.current?.focus();
           }}
         >
           <div
+            ref={dialogFocus}
             role="dialog"
             aria-modal="true"
             aria-labelledby="quick-add-title"
@@ -244,11 +243,9 @@ export function AppShell({
                 Catat baru
               </h2>
               <button
-                ref={closeRef}
                 type="button"
                 onClick={() => {
                   setQuickOpen(false);
-                  triggerRef.current?.focus();
                 }}
                 aria-label="Tutup dialog"
                 className="h-11 w-11 inline-flex items-center justify-center rounded-full hover:bg-[#F3F3F5] text-[#0B051D] cursor-pointer"

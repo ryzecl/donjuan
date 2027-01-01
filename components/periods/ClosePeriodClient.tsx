@@ -4,12 +4,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { closePeriodAction } from "@/app/actions/periods";
+import { useSalaryDraft } from "@/components/app/SalaryDraft";
+import {
+  computeClosePeriodPreview,
+  omitRealizedSalaryPlanDecision,
+} from "@/lib/finance/close-preview";
 import {
   formatRupiah,
   formatRupiahInput,
   parseRupiahInput,
 } from "@/lib/finance/currency";
-import { addDays, computeNextPeriodStart } from "@/lib/finance/dates";
+import {
+  addDays,
+  computeNextPeriodStart,
+  getActiveScopeEndExclusive,
+} from "@/lib/finance/dates";
 import {
   PERIOD_MODE_LABELS,
   PLAN_GROUP_LABELS,
@@ -28,6 +37,12 @@ export interface ClosingPlanItem {
   amount: number;
   targetOn: string;
   dueOn: string | null;
+  reservedSavings: number;
+}
+
+export interface ActiveScopePlan {
+  amount: number;
+  targetOn: string;
   reservedSavings: number;
 }
 
@@ -72,28 +87,34 @@ function buildDefaultDecisions(
   return map;
 }
 
-export function ClosePeriodClient({
-  canCloseToday,
-  todaySnap,
-  yesterdaySnap,
-  closingReport,
-  closingPlans,
-  openSalaryPlans,
-  todaySummary,
-  salaryDraft,
-}: {
+interface ClosePeriodClientProps {
   canCloseToday: boolean;
   todaySnap: FinancialSnapshot;
   yesterdaySnap: FinancialSnapshot | null;
   closingReport: ActualReport | null;
   closingPlans: ClosingPlanItem[];
+  activeScopePlans: ActiveScopePlan[];
   openSalaryPlans: OpenSalaryPlanOption[];
   todaySummary: TodayTxSummary;
-  salaryDraft: {
-    amountRaw: string;
-    description: string;
-    planId: string;
-  };
+}
+
+export function ClosePeriodClient(props: ClosePeriodClientProps) {
+  const salaryDraft = useSalaryDraft();
+  return <CloseForm key={salaryDraft.key} {...props} salaryDraft={salaryDraft} />;
+}
+
+function CloseForm({
+  canCloseToday,
+  todaySnap,
+  yesterdaySnap,
+  closingReport,
+  closingPlans,
+  activeScopePlans,
+  openSalaryPlans,
+  todaySummary,
+  salaryDraft,
+}: ClosePeriodClientProps & {
+  salaryDraft: { amountRaw: string; description: string; planId: string };
 }) {
   const router = useRouter();
   const confirmSectionRef = useRef<HTMLElement | null>(null);
@@ -200,8 +221,22 @@ export function ClosePeriodClient({
   const newS = todaySnap.S + effectiveSalary;
   const newD = todaySnap.D + effectiveDeposit;
   const newA = newS - newD;
-  const newF = newA - (carriedStats.carriedR - carriedStats.carriedH);
-  const newT = newD - carriedStats.carriedH;
+  const closePreview = computeClosePeriodPreview({
+    balanceToday: todaySnap.S,
+    savingsToday: todaySnap.D,
+    salaryAmount: effectiveSalary,
+    depositAmount: effectiveDeposit,
+    scopeEndExclusive: getActiveScopeEndExclusive(
+      todaySnap.active_period.mode,
+      todaySnap.active_period.mode === "flexible"
+        ? null
+        : nextSuggestedStart || defaultNextSuggested || null,
+      today
+    ),
+    closingPlans,
+    activeScopePlans,
+    decisions,
+  });
 
   if (!canCloseToday) {
     return (
@@ -282,7 +317,7 @@ export function ClosePeriodClient({
       return;
     }
 
-    const decisionPayload = closingPlans.map((plan) => {
+    const allDecisions = closingPlans.map((plan) => {
       const state = decisions[plan.id] ?? {
         action: defaultActionForPlan(plan),
         newTargetOn: today,
@@ -307,6 +342,10 @@ export function ClosePeriodClient({
           planId: salaryPlanId || null,
         }
       : null;
+    const decisionPayload = omitRealizedSalaryPlanDecision(
+      allDecisions,
+      salaryPayload?.planId
+    );
 
     const fingerprint = JSON.stringify({
       expectedVersion: todaySnap.data_version,
@@ -572,23 +611,29 @@ export function ClosePeriodClient({
                                 {plan.targetOn}
                               </p>
                             </div>
-                            <select
-                              aria-label={`Keputusan estimasi ${plan.name}`}
-                              value={state.action}
-                              onChange={(e) =>
-                                setPlanDecision(plan.id, {
-                                  action: e.target.value as RolloverAction,
-                                })
-                              }
-                              className="min-h-11 rounded-2xl border border-[#767484] bg-[#FFFFFF] px-3.5 text-sm text-[#0B051D] focus:border-2 focus:border-[#0B051D] focus:outline-none"
-                            >
-                              <option value="cancel">Batalkan estimasi</option>
-                              <option value="reschedule">
-                                Jadwalkan ulang
-                              </option>
-                            </select>
+                            {includeSalary && salaryPlanId === plan.id ? (
+                              <span className="rounded-full bg-[#F3F3F5] px-3 py-1.5 text-xs font-medium text-[#0B051D]">
+                                Dipakai untuk mencatat gaji
+                              </span>
+                            ) : (
+                              <select
+                                aria-label={`Keputusan estimasi ${plan.name}`}
+                                value={state.action}
+                                onChange={(e) =>
+                                  setPlanDecision(plan.id, {
+                                    action: e.target.value as RolloverAction,
+                                  })
+                                }
+                                className="min-h-11 rounded-2xl border border-[#767484] bg-[#FFFFFF] px-3.5 text-sm text-[#0B051D] focus:border-2 focus:border-[#0B051D] focus:outline-none"
+                              >
+                                <option value="cancel">Batalkan estimasi</option>
+                                <option value="reschedule">
+                                  Jadwalkan ulang
+                                </option>
+                              </select>
+                            )}
                           </div>
-                          {state.action === "reschedule" ? (
+                          {state.action === "reschedule" && !(includeSalary && salaryPlanId === plan.id) ? (
                             <div className="sm:w-60 space-y-1">
                               <label
                                 htmlFor={`reschedule-${plan.id}`}
@@ -890,8 +935,8 @@ export function ClosePeriodClient({
                 className="w-full min-h-11 rounded-2xl border border-[#767484] bg-[#FFFFFF] px-3.5 text-sm tabular-nums text-[#0B051D] focus:border-2 focus:border-[#0B051D] focus:outline-none"
               />
               <p className="text-xs text-[#615F6D]">
-                Hanya menjadi pengingat di beranda. Periode tetap aktif sampai
-                kamu menutupnya.
+                Estimasi mencakup rencana hingga sehari sebelum tanggal ini.
+                Periode tetap aktif sampai kamu menutupnya.
               </p>
             </div>
           ) : null}
@@ -914,51 +959,51 @@ export function ClosePeriodClient({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
             <div className="rounded-2xl bg-[#1D192A] p-3.5 min-w-0">
-              <p className="text-xs text-[#C4C3CA]">Saldo baru (S)</p>
+              <p className="text-xs text-[#C4C3CA]">Saldo baru</p>
               <p className="mt-1 font-display text-lg font-bold tabular-nums break-words">
                 {formatRupiah(newS)}
               </p>
             </div>
             <div className="rounded-2xl bg-[#1D192A] p-3.5 min-w-0">
-              <p className="text-xs text-[#C4C3CA]">Uang dingin (D)</p>
+              <p className="text-xs text-[#C4C3CA]">Uang dingin</p>
               <p className="mt-1 font-display text-lg font-bold tabular-nums break-words">
                 {formatRupiah(newD)}
               </p>
             </div>
             <div className="rounded-2xl bg-[#1D192A] p-3.5 min-w-0">
-              <p className="text-xs text-[#C4C3CA]">Saldo aktif (A)</p>
+              <p className="text-xs text-[#C4C3CA]">Saldo aktif</p>
               <p className="mt-1 font-display text-lg font-bold tabular-nums break-words">
                 {formatRupiah(newA)}
               </p>
             </div>
             <div className="rounded-2xl bg-[#1D192A] p-3.5 min-w-0">
-              <p className="text-xs text-[#C4C3CA]">Tanggungan dibawa (R)</p>
+              <p className="text-xs text-[#C4C3CA]">Total rencana periode baru</p>
               <p className="mt-1 font-display text-lg font-bold tabular-nums break-words">
-                {formatRupiah(carriedStats.carriedR)}
+                {formatRupiah(closePreview.carriedR)}
               </p>
             </div>
             <div className="rounded-2xl bg-[#1D192A] p-3.5 min-w-0">
-              <p className="text-xs text-[#C4C3CA]">Uang bebas awal (F)</p>
+              <p className="text-xs text-[#C4C3CA]">Uang bebas awal</p>
               <p
                 className={`mt-1 font-display text-lg font-bold tabular-nums break-words ${
-                  newF < 0 ? "text-[#FFA8CD]" : "text-[#FFFFFF]"
+                  closePreview.newF < 0 ? "text-[#FFA8CD]" : "text-[#FFFFFF]"
                 }`}
               >
-                {formatRupiah(newF)}
+                {formatRupiah(closePreview.newF)}
               </p>
             </div>
             <div className="rounded-2xl bg-[#1D192A] p-3.5 min-w-0">
-              <p className="text-xs text-[#C4C3CA]">Tabungan tersedia (T)</p>
+              <p className="text-xs text-[#C4C3CA]">Tabungan tersedia</p>
               <p className="mt-1 font-display text-lg font-bold tabular-nums break-words">
-                {formatRupiah(newT)}
+                {formatRupiah(closePreview.newT)}
               </p>
             </div>
           </div>
 
           <p className="text-xs text-[#C4C3CA] leading-relaxed">
-            Penutupan tidak membuat transaksi pemasukan dari sisa periode lama.
-            Periode lama berakhir {yesterday} (inklusif) dan seluruh keputusan
-            disimpan dalam satu operasi atomik.
+            Periode lama berakhir pada {yesterday}. Sisa uang otomatis terbawa
+            tanpa dicatat lagi sebagai pemasukan. Total rencana sudah mencakup
+            tanggungan lama yang kamu bawa.
           </p>
 
           {error ? (

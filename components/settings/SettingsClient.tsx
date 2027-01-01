@@ -1,6 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { BugReportLink } from "@/components/DevelopmentNotice";
+import { AccountData } from "./AccountData";
 import { useRef, useState } from "react";
 import { signOutAction } from "@/app/actions/auth";
 import {
@@ -25,10 +28,12 @@ export interface CategoryItem {
 
 export function SettingsClient({
   email,
+  canDelete,
   initialProfile,
   categories,
 }: {
   email: string;
+  canDelete: boolean;
   initialProfile: {
     displayName: string;
     timezone: string;
@@ -492,6 +497,21 @@ export function SettingsClient({
             </ul>
           </div>
         ) : null}
+      </section>
+
+      <AccountData email={email} canDelete={canDelete} />
+      <section className="px-1 text-sm">
+        <h2 className="font-display text-lg font-bold">Bantuan</h2>
+        <p className="mt-2 text-[#373544]">
+          Ceritakan kendalanya lewat website Ferry. Jangan sertakan kata sandi atau data keuangan pribadi.
+        </p>
+        <div className="flex flex-wrap gap-x-5">
+          <BugReportLink />
+          <Link href="/privasi" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            Privasi dan penggunaan
+          </Link>
+          <Link href="/ketentuan" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Ketentuan layanan</Link>
+        </div>
       </section>
 
       <section className="rounded-[32px] border border-[#E2E2E7] bg-[#F3F3F5] p-5 sm:p-6 space-y-3">

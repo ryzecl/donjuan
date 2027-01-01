@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { moveSavingsAction } from "@/app/actions/savings";
 import {
@@ -41,14 +41,21 @@ export function SavingsClient({
   snapshot,
   trackingStart,
   history,
+  totalCount,
+  page,
+  pageSize,
   reservedWishes,
 }: {
   snapshot: FinancialSnapshot;
   trackingStart: string;
   history: SavingsHistoryItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
   reservedWishes: ReservedWishItem[];
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const requestIdRef = useRef<string | null>(null);
   const lastFpRef = useRef<string>("");
 
@@ -90,6 +97,14 @@ export function SavingsClient({
 
   const maxAllowed =
     kind === "deposit" ? Math.max(0, snapshot.F) : Math.max(0, snapshot.T);
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  function pageHref(nextPage: number) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextPage <= 1) params.delete("page");
+    else params.set("page", String(nextPage));
+    const qs = params.toString();
+    return qs ? `/tabungan?${qs}` : "/tabungan";
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -416,6 +431,15 @@ export function SavingsClient({
             ))}
           </ul>
         )}
+        {totalCount > 0 ? (
+          <nav aria-label="Halaman riwayat tabungan" className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#373544]">
+            <p className="tabular-nums">Menampilkan {Math.min((page - 1) * pageSize + 1, totalCount)}–{Math.min(page * pageSize, totalCount)} dari {totalCount} pergerakan</p>
+            <div className="flex gap-2">
+              {page > 1 ? <a href={pageHref(page - 1)} className="min-h-11 inline-flex items-center rounded-full border border-[#0B051D] px-4 font-medium text-[#0B051D]">Sebelumnya</a> : null}
+              {page < pageCount ? <a href={pageHref(page + 1)} className="min-h-11 inline-flex items-center rounded-full bg-[#0B051D] px-4 font-medium text-[#FFFFFF]">Berikutnya</a> : null}
+            </div>
+          </nav>
+        ) : null}
       </section>
     </div>
   );

@@ -17,6 +17,14 @@ export function isPrivatePath(pathname: string): boolean {
   );
 }
 
+export const GOOGLE_RETURN_COOKIE = "dj-google-return";
+
+export function googleReturnPath(raw?: string | null): string {
+  const path = sanitizeNextPath(raw).split(/[?#]/, 1)[0];
+  if (!isPrivatePath(path) || path.length > 512 || !/^\/[a-zA-Z0-9/_-]+$/.test(path)) return "/beranda";
+  return path;
+}
+
 export function isGuestAuthPath(pathname: string): boolean {
   return GUEST_AUTH_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`)

@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { sanitizeNextPath } from "@/lib/auth/routes";
+import { cookies } from "next/headers";
+import { GOOGLE_RETURN_COOKIE, googleReturnPath, sanitizeNextPath } from "@/lib/auth/routes";
+import { getSupabaseEnv } from "@/lib/supabase/env";
 import { getAppOrigin, getUserProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,6 +14,36 @@ export interface AuthActionState {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function googleSignInAction(_prev: string, formData: FormData): Promise<string> {
+  const unavailable = "Login Google belum tersedia. Kamu masih bisa menggunakan email dan kata sandi.";
+  let destination: string;
+  try {
+    const { url, publishableKey } = getSupabaseEnv();
+    const settings = await fetch(`${url}/auth/v1/settings`, {
+      headers: { apikey: publishableKey },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!settings.ok || !(await settings.json()).external?.google) return unavailable;
+
+    const origin = await getAppOrigin();
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${origin}/auth/callback`, scopes: "openid email profile" },
+    });
+    if (error || !data.url) return unavailable;
+    destination = data.url;
+    (await cookies()).set(GOOGLE_RETURN_COOKIE, googleReturnPath(String(formData.get("next") ?? "")), {
+      httpOnly: true, sameSite: "lax", secure: origin.startsWith("https://"),
+      path: "/auth/callback", maxAge: 600,
+    });
+  } catch {
+    return unavailable;
+  }
+  redirect(destination);
+}
 
 export async function signUpAction(
   _prev: AuthActionState,

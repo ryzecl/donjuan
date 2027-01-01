@@ -177,12 +177,12 @@ export function ReportsClient({
   selectedMonth,
   report,
   transactions,
+  transactionCount,
   categoryMap,
   trend,
   peakAnalysis,
   periodicPatterns,
   historyItems,
-  historyError,
 }: {
   activeTab: "ringkasan" | "histori";
   mode: "period" | "month";
@@ -192,12 +192,12 @@ export function ReportsClient({
   selectedMonth: string;
   report: ActualReport;
   transactions: ReportTxItem[];
+  transactionCount: number;
   categoryMap: Record<string, string>;
   trend: MonthlyTrendSummary;
   peakAnalysis: PeakAnalysis | null;
   periodicPatterns: PeriodicPatternItem[];
   historyItems: ChangeHistoryItem[];
-  historyError: string | null;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -839,7 +839,7 @@ export function ReportsClient({
             <section className="rounded-[32px] border border-[#E2E2E7] bg-[#FFFFFF] p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold text-[#0B051D]">
-                  Jejak transaksi ({transactions.length})
+                  Jejak transaksi ({transactionCount})
                 </h2>
                 <Link
                   href={txRangeHref}
@@ -920,11 +920,7 @@ export function ReportsClient({
             </select>
           </div>
 
-          {historyError ? (
-            <p role="alert" className="text-sm text-[#931414]">
-              {historyError}
-            </p>
-          ) : filteredHistory.length === 0 ? (
+          {filteredHistory.length === 0 ? (
             <div className="rounded-2xl bg-[#F3F3F5] p-5 text-sm text-[#373544]">
               Belum ada histori koreksi atau penutupan periode pada filter ini.
             </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { dialogFocus } from "@/components/app/dialogFocus";
+
 import { useEffect, useState, useTransition } from "react";
 import { saveWishAction } from "@/app/actions/wishes";
 import type { CategoryOption } from "./SettlePlanModal";
@@ -80,6 +82,7 @@ export function WishFormModal({
       }}
     >
       <div
+        ref={dialogFocus}
         role="dialog"
         aria-modal="true"
         aria-labelledby="wish-form-title"
