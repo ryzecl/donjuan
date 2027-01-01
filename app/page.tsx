@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { BugReportLink, DevelopmentNotice } from "@/components/DevelopmentNotice";
 import Link from "next/link";
-import { LandingExampleCard } from "@/components/landing/LandingExampleCard";
+import { HeroDeck } from "@/components/landing/HeroDeck";
 
 const PLAN_GROUPS = [
   {
@@ -102,55 +102,33 @@ export default function LandingPage() {
 
       <main className="flex-1">
         <section className="bg-[#0B051D] text-[#FFFFFF]">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-14 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28 grid gap-10 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <span className="inline-flex items-center rounded-full bg-[#FFD0E2] px-3.5 py-1 text-xs font-semibold text-[#0B051D]">
-                Don&apos;t Just Use All Now
-              </span>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.06] tracking-tight text-[#FFFFFF]">
-                Taklukkan godaan, selamatkan tabungan.
+          <div className="mx-auto grid max-w-[1440px] gap-12 px-4 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-14 lg:px-14 lg:py-20">
+            <div className="min-w-0">
+              <h1 className="font-display text-[clamp(2rem,9.1vw,4rem)] font-bold leading-[1.06] tracking-[-0.045em] lg:text-[clamp(2.75rem,4.6vw,4.25rem)]">
+                Taklukkan godaan,<br />
+                <span className="text-[#FFA8CD]">selamatkan tabungan.</span>
               </h1>
-              <p className="text-base sm:text-lg text-[#E2E2E7] leading-relaxed max-w-xl">
-                Setelah menyisihkan uang dingin dan menyiapkan tagihan, berapa
-                uang yang tersisa kalau kamu beli barang ini sekarang?
+              <p className="mt-6 max-w-[29rem] text-base leading-relaxed text-[#E2E2E7] sm:text-lg">
+                Mau beli sesuatu sebelum gajian? Cek dulu berapa uang yang
+                tersisa setelah tagihan dan tabungan disisihkan.
               </p>
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <Link
                   href="/daftar"
-                  className="min-h-11 px-6 py-3 inline-flex items-center justify-center rounded-full bg-[#FFFFFF] text-base font-medium text-[#0B051D] hover:bg-[#F3F3F5] transition-colors"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 font-semibold text-[#0B051D] transition-colors hover:bg-[#FFD0E2]"
                 >
-                  Buat akun DonJuan
+                  Buat akun gratis
                 </Link>
-                <a
-                  href="#cara-kerja"
-                  className="min-h-11 px-6 py-3 inline-flex items-center justify-center rounded-full border border-[#FFFFFF] text-base font-medium text-[#FFFFFF] hover:bg-[#1D192A] transition-colors"
-                >
-                  Lihat cara hitungnya
+                <a href="#cara-kerja" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-[#FFD0E2]">
+                  Lihat cara kerja
                 </a>
               </div>
-              <p className="text-xs text-[#C4C3CA] leading-relaxed max-w-lg">
-                DonJuan adalah proyek pribadi untuk mencatat keuangan.
-                Aplikasi ini tidak terhubung ke bank dan tidak memindahkan uang.
+              <p className="mt-6 max-w-md text-sm leading-relaxed text-[#C4C3CA]">
+                DonJuan hanya mencatat keuangan pribadi. Aplikasi ini tidak
+                terhubung ke bank atau memindahkan uang.
               </p>
             </div>
-
-            <div className="lg:col-span-6 relative">
-              <div className="relative aspect-[4/3] sm:aspect-[4/5] max-h-[600px] w-full rounded-[32px] overflow-hidden border border-[#373544] bg-[#1D192A]">
-                <Image
-                  src="/images/landing/hero-cafe.png"
-                  alt="Seseorang berhenti sejenak memeriksa saldo di ponselnya di ruang kafe yang tenang"
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 660px, 100vw"
-                  className="object-cover object-top"
-                />
-                <div className="absolute inset-0 bg-[#0B051D]/20" aria-hidden="true" />
-              </div>
-
-              <div className="mt-4 lg:mt-0 lg:absolute lg:-bottom-8 lg:-left-8 lg:right-8">
-                <LandingExampleCard />
-              </div>
-            </div>
+            <HeroDeck />
           </div>
         </section>
 

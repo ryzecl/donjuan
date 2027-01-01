@@ -2,7 +2,7 @@
 
 **Status saat ditunda** — kode sudah tersedia. Saat terakhir diperiksa, provider Google di Supabase masih nonaktif. Login Google dengan akun sungguhan belum diuji. Lanjutkan dari langkah 1 saat siap.
 
-Pengguna tetap bisa daftar dan masuk memakai alamat Gmail dengan kata sandi DonJuan. Tombol **Lanjutkan dengan Google** tetap terlihat di halaman masuk dan daftar. Selama provider nonaktif, tombol menampilkan pesan bahwa login Google belum tersedia.
+Pengguna tetap bisa daftar dan masuk memakai alamat Gmail dengan kata sandi DonJuan. Tombol **Lanjutkan dengan Google** disembunyikan secara default. Aktifkan setelah provider siap.
 
 ## Dua URL yang perlu dibedakan
 
@@ -39,9 +39,10 @@ Pastikan `.env.local` sudah memuat URL dan publishable key Supabase yang dipakai
 
 ```dotenv
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED=true
 ```
 
-Jika mengubah environment, jalankan ulang `bun run dev`. Jika hanya mengaktifkan provider, langsung coba dari [halaman masuk](http://localhost:3000/masuk). Tidak perlu migrasi SQL, Google Client Secret di Next.js, atau `SUPABASE_SECRET_KEY` untuk login Google.
+Jalankan ulang `bun run dev`, lalu coba dari [halaman masuk](http://localhost:3000/masuk). Untuk produksi, set flag yang sama sebelum build dan deploy ulang. Hapus flag atau ubah ke `false` untuk menyembunyikan tombol. Flag mengatur tampilan dan aksi di DonJuan. Untuk mematikan provider sepenuhnya, nonaktifkan juga di Supabase. Tidak perlu migrasi SQL, Google Client Secret di Next.js, atau `SUPABASE_SECRET_KEY` untuk login Google.
 
 | Uji | Hasil yang diharapkan |
 | --- | --- |

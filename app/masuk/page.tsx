@@ -38,7 +38,8 @@ async function SignInContent({
       <GoogleSignIn nextPath={nextPath} />
       <SignInForm nextPath={nextPath} initialNotice={initialNotice} initialError={initialError} />
       <p className="mt-4 text-sm leading-relaxed text-[#373544]">
-        Pertama kali pakai Google? DonJuan akan membuat akun jika kamu belum punya.{" "}
+        {process.env.NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED === "true" &&
+          "Pertama kali pakai Google? DonJuan akan membuat akun jika kamu belum punya. "}
         <Link href="/privasi" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
           Kebijakan privasi
         </Link>{" "}dan{" "}

@@ -5,6 +5,7 @@ import { googleSignInAction } from "@/app/actions/auth";
 
 export function GoogleSignIn({ nextPath = "/beranda" }: { nextPath?: string }) {
   const [error, action, pending] = useActionState(googleSignInAction, "");
+  if (process.env.NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED !== "true") return null;
 
   return (
     <div className="mb-4 space-y-4">

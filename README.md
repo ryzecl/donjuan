@@ -58,7 +58,7 @@ Aktivasi ditunda. Lanjutkan dari [panduan login Google DonJuan](docs/LOGIN-GOOGL
 
 1. Di Google Auth Platform, buat aplikasi External. Isi nama DonJuan, email dukungan dan kontak pengembang. Mulai dalam mode Testing. Pilih akses dasar `openid`, email dan profil. Jangan aktifkan akses Gmail.
 2. Buat OAuth client berjenis Web application. Masukkan origin website seperti `http://localhost:3000` di Authorized JavaScript origins. Di Authorized redirect URIs, salin Callback URL dari provider Google di Supabase, biasanya `https://<project-ref>.supabase.co/auth/v1/callback`.
-3. Di Supabase Authentication, pilih provider Google. Aktifkan, isi Client ID dan Client Secret, lalu simpan. Simpan secret hanya di konfigurasi provider. Tidak ada migrasi database atau environment variable Google yang diperlukan di Next.js.
+3. Di Supabase Authentication, pilih provider Google. Aktifkan, isi Client ID dan Client Secret, lalu simpan. Simpan secret hanya di konfigurasi provider. Set `NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED=true` sebelum build atau restart dev server untuk menampilkan tombol.
 4. Cocokkan Site URL, daftar Redirect URLs dan `NEXT_PUBLIC_APP_URL` dengan origin yang digunakan. Supabase mengembalikan pengguna ke `<origin>/auth/callback`. Gunakan HTTPS untuk produksi.
 5. Uji akun baru, akun lama, batal di Google dan login email biasa. Jika provider mati, tombol memberikan pesan dan form email tetap tersedia. Sebelum publikasi, lengkapi informasi privasi dan konfigurasi produksi Google. Untuk membatasi akses penguji, gunakan pembatasan di aplikasi atau hosting juga.
 

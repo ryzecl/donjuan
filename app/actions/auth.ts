@@ -17,6 +17,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function googleSignInAction(_prev: string, formData: FormData): Promise<string> {
   const unavailable = "Login Google belum tersedia. Kamu masih bisa menggunakan email dan kata sandi.";
+  if (process.env.NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED !== "true") return unavailable;
   let destination: string;
   try {
     const { url, publishableKey } = getSupabaseEnv();
