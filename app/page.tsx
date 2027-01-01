@@ -104,13 +104,10 @@ export default function LandingPage() {
                 Desil tinggi,<br />
                 <span className="text-[#FFA8CD]">dompet kosong?</span>
               </h1>
-              <p className="mt-4 font-display text-xl font-semibold tracking-tight text-[#FFA8CD] sm:text-2xl">
-                Yakin YOLO in this economy?
-              </p>
-              <p className="mt-3 max-w-[29rem] text-base leading-relaxed text-[#E2E2E7] sm:text-lg">
-                Di atas kertas mampu. Pas buka saldo, mikir dua kali buat
-                nambah telur. Catat pengeluaran di DonJuan biar tahu sisa
-                uang jajan setelah tagihan dan tabungan.
+              <p className="mt-6 max-w-[29rem] text-base leading-relaxed text-[#E2E2E7] sm:text-lg">
+                “JUJUR MAMPU.” Terus buka saldo: “lah, duit gue ke mana?”
+                Catat pengeluaran di DonJuan biar sebelum checkout nggak
+                modal yakin doang.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <Link
