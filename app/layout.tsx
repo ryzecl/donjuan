@@ -1,23 +1,46 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display-sans",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
-  title: "DONJUAN // COMING SOON",
-  description: "Systems offline. Upgrade in progress.",
-  icons: {
-    icon: "/favicon.ico",
+  metadataBase: new URL(appUrl),
+  title: {
+    default: "donjuan. | Don't Just Use All Now",
+    template: "%s | donjuan.",
   },
+  description:
+    "Taklukkan godaan, selamatkan tabungan. Hitung sisa uang bebas setelah tabungan dan tagihan sebelum belanja.",
+  applicationName: "DonJuan",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "donjuan.",
+    title: "donjuan. | Don't Just Use All Now",
+    description:
+      "Taklukkan godaan, selamatkan tabungan. Hitung sisa uang bebas setelah tabungan dan tagihan sebelum belanja.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "donjuan. | Don't Just Use All Now",
+    description:
+      "Taklukkan godaan, selamatkan tabungan. Hitung sisa uang bebas setelah tabungan dan tagihan sebelum belanja.",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B051D",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -26,11 +49,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
-    >
-      <body className="min-h-full flex flex-col bg-[#06060c] text-white selection:bg-[#00f0ff] selection:text-black font-sans">
+    <html lang="id" className={plusJakarta.variable}>
+      <body className="min-h-dvh bg-[#FFFFFF] text-[#0B051D] antialiased">
         {children}
       </body>
     </html>
